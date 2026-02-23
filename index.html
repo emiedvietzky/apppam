@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mi Salud</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --tiffany: #81D8D0;
+  --tiffany-light: #B8EAE6;
+  --tiffany-pale: #EEF9F8;
+  --tiffany-deep: #5BBFB5;
+  --tiffany-dark: #3A9E96;
+  --bg: #F5FAFA;
+  --white: #FFFFFF;
+  --text: #2C4A48;
+  --text2: #7AA8A5;
+  --text3: #B8D4D2;
+  --border: #D0ECEA;
+  --shadow: rgba(129,216,208,0.12);
+  --danger: #E07070;
+  --warn: #E8A85A;
+  --good: #6BC98A;
+  --low: #60B8E0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Jost', sans-serif;
+  min-height: 100vh;
+  max-width: 430px;
+  margin: 0 auto;
+  padding-bottom: 110px;
+}
+
+.header {
+  background: linear-gradient(150deg, #A8E6E0 0%, #C8F0EC 50%, #EEF9F8 100%);
+  padding: 56px 28px 30px;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content: '';
+  position: absolute;
+  top: -50px; right: -50px;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+}
+.greeting { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.1rem; color: var(--tiffany-dark); margin-bottom: 6px; }
+.header-title { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 3rem; color: var(--text); line-height: 1; margin-bottom: 6px; }
+.header-date { font-size: 0.95rem; color: var(--text2); margin-bottom: 22px; }
+.progress-row { display: flex; align-items: center; gap: 12px; }
+.prog-bar { flex: 1; height: 5px; background: rgba(255,255,255,0.45); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; background: var(--tiffany-dark); border-radius: 3px; transition: width 0.5s ease; }
+.prog-label { font-size: 0.8rem; color: var(--tiffany-dark); font-weight: 500; white-space: nowrap; }
+
+.tabs { background: var(--white); border-bottom: 1px solid var(--border); display: flex; padding: 0 24px; }
+.tab { background: none; border: none; border-bottom: 3px solid transparent; padding: 15px 20px; font-family: 'Jost', sans-serif; font-size: 0.95rem; font-weight: 500; color: var(--text3); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.tab.active { color: var(--tiffany-dark); border-bottom-color: var(--tiffany-dark); }
+
+.section { display: none; padding: 26px 22px; }
+.section.active { display: block; }
+
+.card { background: var(--white); border: 1.5px solid var(--border); border-radius: 24px; padding: 24px; margin-bottom: 16px; box-shadow: 0 3px 16px var(--shadow); transition: border-color 0.3s; }
+.card.filled { border-color: var(--tiffany); }
+.card-header { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; }
+.card-icon { width: 54px; height: 54px; border-radius: 16px; background: var(--tiffany-pale); display: flex; align-items: center; justify-content: center; font-size: 1.7rem; flex-shrink: 0; }
+.card-title { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 400; color: var(--text); line-height: 1; }
+.card-subtitle { font-size: 0.82rem; color: var(--text2); margin-top: 3px; }
+
+.moments-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.moment { background: var(--tiffany-pale); border: 1.5px solid transparent; border-radius: 16px; padding: 14px 16px; cursor: pointer; transition: all 0.18s; }
+.moment:active { transform: scale(0.96); }
+.moment.filled { background: var(--white); border-color: var(--tiffany); }
+.m-time { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text2); margin-bottom: 3px; }
+.m-name { font-size: 0.85rem; font-weight: 500; color: var(--text); margin-bottom: 10px; line-height: 1.25; }
+.m-val { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 600; color: var(--tiffany-dark); line-height: 1; }
+.m-val.empty { font-family: 'Jost', sans-serif; font-size: 0.85rem; color: var(--text3); font-weight: 400; }
+.m-unit { font-size: 0.68rem; color: var(--text2); margin-top: 2px; }
+.m-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-left: 4px; vertical-align: middle; }
+
+.glucose-avg { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.avg-label { font-size: 0.82rem; color: var(--text2); }
+.avg-val { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; color: var(--tiffany-dark); font-weight: 600; }
+
+.simple-card-body { margin-top: 18px; cursor: pointer; }
+.simple-value-row { display: flex; align-items: center; gap: 14px; background: var(--tiffany-pale); border-radius: 16px; padding: 16px 20px; transition: all 0.18s; }
+.simple-value-row:active { transform: scale(0.98); }
+.simple-big-val { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 600; color: var(--tiffany-dark); line-height: 1; }
+.simple-big-val.empty { font-family: 'Jost', sans-serif; font-size: 1rem; color: var(--text3); font-weight: 400; }
+.tap-hint { font-size: 0.8rem; color: var(--text3); margin-left: auto; }
+
+.overlay { display: none; position: fixed; inset: 0; background: rgba(200,240,236,0.3); backdrop-filter: blur(8px); z-index: 100; align-items: flex-end; justify-content: center; }
+.overlay.open { display: flex; animation: fadeIn 0.2s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal { background: var(--white); border-radius: 32px 32px 0 0; width: 100%; max-width: 430px; padding: 0 0 50px; animation: slideUp 0.28s cubic-bezier(0.32,0.72,0,1); max-height: 88vh; overflow-y: auto; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-top { background: linear-gradient(135deg, var(--tiffany-light), var(--tiffany-pale)); border-radius: 32px 32px 0 0; padding: 18px 28px 26px; margin-bottom: 28px; }
+.handle { width: 38px; height: 4px; background: rgba(129,216,208,0.35); border-radius: 2px; margin: 0 auto 22px; }
+.modal-icon-big { font-size: 2.2rem; margin-bottom: 6px; }
+.modal-title { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 300; color: var(--text); margin-bottom: 2px; }
+.modal-sub { font-size: 0.88rem; color: var(--text2); }
+.modal-body { padding: 0 28px; }
+.field-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text2); font-weight: 500; margin-bottom: 10px; }
+.field { margin-bottom: 26px; }
+
+.num-input { width: 100%; background: var(--tiffany-pale); border: 2px solid var(--border); border-radius: 18px; padding: 20px; font-family: 'Cormorant Garamond', serif; font-size: 2.8rem; color: var(--text); text-align: center; outline: none; transition: border-color 0.2s; -moz-appearance: textfield; }
+.num-input::-webkit-outer-spin-button, .num-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.num-input:focus { border-color: var(--tiffany); background: #fff; }
+
+.pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+.pill { background: var(--tiffany-pale); border-radius: 100px; padding: 6px 12px; font-size: 0.74rem; display: flex; align-items: center; gap: 5px; color: var(--text2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+.quality-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 24px; }
+.q-btn { background: var(--tiffany-pale); border: 2px solid var(--border); border-radius: 14px; padding: 14px 6px; cursor: pointer; text-align: center; transition: all 0.18s; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.q-btn .q-emoji { font-size: 1.7rem; }
+.q-btn .q-label { font-size: 0.65rem; color: var(--text2); font-family: 'Jost', sans-serif; }
+.q-btn.sel { border-color: var(--tiffany); background: var(--tiffany-light); }
+.q-btn:active { transform: scale(0.95); }
+
+.mood-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 24px; }
+.mood-btn { background: var(--tiffany-pale); border: 2px solid var(--border); border-radius: 14px; padding: 14px 4px; cursor: pointer; text-align: center; transition: all 0.18s; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.mood-btn .m-emoji { font-size: 1.7rem; }
+.mood-btn .m-lbl { font-size: 0.6rem; color: var(--text2); }
+.mood-btn.sel { border-color: var(--tiffany); background: var(--tiffany-light); }
+.mood-btn:active { transform: scale(0.95); }
+
+.btn-main { width: 100%; background: var(--tiffany); color: var(--text); border: none; border-radius: 18px; padding: 20px; font-family: 'Jost', sans-serif; font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-main:active { background: var(--tiffany-deep); transform: scale(0.98); }
+.btn-del { width: 100%; background: transparent; color: var(--danger); border: 1.5px solid #f0c0c0; border-radius: 18px; padding: 15px; font-family: 'Jost', sans-serif; font-size: 0.9rem; cursor: pointer; margin-top: 10px; }
+.btn-cancel { width: 100%; background: transparent; color: var(--text2); border: none; padding: 14px; font-family: 'Jost', sans-serif; font-size: 0.88rem; cursor: pointer; margin-top: 4px; }
+
+.h-card { background: var(--white); border: 1.5px solid var(--border); border-radius: 20px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 2px 12px var(--shadow); }
+.h-header { padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.h-date { font-size: 1rem; font-weight: 500; }
+.h-badge { background: var(--tiffany-pale); color: var(--tiffany-dark); font-size: 0.8rem; font-weight: 600; padding: 4px 12px; border-radius: 100px; }
+.h-body { display: none; padding: 4px 22px 18px; }
+.h-body.open { display: block; }
+.h-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.h-row-name { color: var(--text2); }
+.h-row-val { font-weight: 600; color: var(--text); }
+.h-empty { text-align: center; color: var(--text2); padding: 40px; font-size: 0.95rem; }
+
+.export-card { background: var(--white); border: 1.5px solid var(--border); border-radius: 20px; padding: 20px 22px; display: flex; align-items: center; gap: 16px; cursor: pointer; transition: all 0.18s; margin-bottom: 12px; box-shadow: 0 2px 12px var(--shadow); }
+.export-card:active { transform: scale(0.98); }
+.exp-icon { width: 52px; height: 52px; border-radius: 14px; background: var(--tiffany-pale); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+.exp-title { font-size: 1rem; font-weight: 500; margin-bottom: 2px; }
+.exp-sub { font-size: 0.8rem; color: var(--text2); }
+
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(255,255,255,0.96); backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; padding: 10px 0 26px; z-index: 50; }
+.nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; color: var(--text3); font-family: 'Jost', sans-serif; font-size: 0.72rem; font-weight: 500; transition: color 0.2s; padding: 5px 0; }
+.nav-btn.active { color: var(--tiffany-dark); }
+.nav-btn .nav-icon { font-size: 1.45rem; line-height: 1; }
+
+.toast { position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-90px); background: var(--tiffany-dark); color: white; padding: 14px 30px; border-radius: 100px; font-size: 0.95rem; font-weight: 500; z-index: 200; white-space: nowrap; transition: transform 0.32s cubic-bezier(0.32,0.72,0,1); box-shadow: 0 6px 20px rgba(58,158,150,0.25); }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+
+/* AUTO SAVE INDICATOR */
+.autosave-bar {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: var(--tiffany-dark); color: white;
+  padding: 10px 20px; font-size: 0.82rem; font-weight: 500;
+  display: flex; align-items: center; gap: 10px;
+  z-index: 300; transition: transform 0.3s ease;
+  transform: translateX(-50%) translateY(-60px);
+}
+.autosave-bar.show { transform: translateX(-50%) translateY(0); }
+.autosave-bar.saving { background: var(--tiffany-deep); }
+.autosave-bar.saved { background: var(--good); }
+.autosave-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.6); flex-shrink: 0; }
+.autosave-dot.pulse { animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { opacity:0.4; transform:scale(0.8); } 50% { opacity:1; transform:scale(1.2); } }
+.autosave-countdown { margin-left: auto; font-size: 0.75rem; opacity: 0.8; }
+
+/* ENZIMAS */
+
+.input-methods { display: flex; gap: 10px; margin-bottom: 18px; }
+.method-btn { flex: 1; background: var(--tiffany-pale); border: 2px solid var(--border); border-radius: 16px; padding: 14px 10px; font-family: 'Jost', sans-serif; font-size: 0.88rem; font-weight: 500; color: var(--text2); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: all 0.2s; }
+.method-btn.active { background: var(--white); border-color: var(--tiffany); color: var(--tiffany-dark); }
+.method-btn:active { transform: scale(0.97); }
+
+.photo-upload-area { background: var(--tiffany-pale); border: 2px dashed var(--tiffany); border-radius: 20px; padding: 36px 20px; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 14px; min-height: 160px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.photo-upload-area:active { background: var(--tiffany-light); }
+.photo-upload-area img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; }
+
+.enz-intro { background: linear-gradient(135deg, #fff9ec, #fffdf5); border: 1.5px solid #f0dda8; border-radius: 20px; padding: 18px 20px; margin-bottom: 20px; }
+.enz-intro-title { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; color: #7a5c10; margin-bottom: 5px; }
+.enz-intro-text { font-size: 0.85rem; color: #a08040; line-height: 1.6; }
+.food-input { width: 100%; background: var(--white); border: 2px solid var(--border); border-radius: 18px; padding: 18px 20px; font-family: 'Jost', sans-serif; font-size: 1rem; color: var(--text); outline: none; transition: border-color 0.2s; resize: none; line-height: 1.6; min-height: 110px; }
+.food-input:focus { border-color: var(--tiffany); }
+.food-input::placeholder { color: var(--text3); }
+.analyze-btn { width: 100%; background: var(--tiffany); color: var(--text); border: none; border-radius: 18px; padding: 18px; font-family: 'Jost', sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.analyze-btn:active { background: var(--tiffany-deep); transform: scale(0.98); }
+.analyze-btn:disabled { background: var(--tiffany-light); cursor: not-allowed; color: var(--text2); }
+.result-box { background: var(--white); border: 1.5px solid var(--border); border-radius: 22px; padding: 22px; margin-top: 18px; box-shadow: 0 3px 16px var(--shadow); animation: fadeUp 0.35s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.semaforo { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; margin-bottom: 16px; }
+.sem-verde { background: #eaf7ee; border: 1.5px solid #a8ddb8; }
+.sem-amarillo { background: #fef8ec; border: 1.5px solid #f0d098; }
+.sem-rojo { background: #fdf2f2; border: 1.5px solid #e8b0b0; }
+.sem-icon { font-size: 2.2rem; flex-shrink: 0; }
+.sem-title { font-weight: 600; font-size: 1rem; margin-bottom: 3px; }
+.sem-verde .sem-title { color: #2e7d46; }
+.sem-amarillo .sem-title { color: #8a5e10; }
+.sem-rojo .sem-title { color: #8a2020; }
+.sem-sub { font-size: 0.82rem; line-height: 1.5; }
+.sem-verde .sem-sub { color: #4a9e64; }
+.sem-amarillo .sem-sub { color: #a07830; }
+.sem-rojo .sem-sub { color: #b04040; }
+.dose-box { background: var(--tiffany-pale); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; display: flex; align-items: center; gap: 16px; }
+.dose-num { font-family: 'Cormorant Garamond', serif; font-size: 3rem; font-weight: 600; color: var(--tiffany-dark); line-height: 1; flex-shrink: 0; }
+.dose-info { flex: 1; }
+.dose-label { font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.dose-sub { font-size: 0.82rem; color: var(--text2); line-height: 1.5; }
+.timing-box { background: var(--tiffany-dark); color: white; border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; font-size: 0.9rem; font-weight: 500; }
+.foods-list { margin-top: 4px; }
+.food-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+.food-item:first-child { border-top: none; }
+.food-fat { flex-shrink: 0; font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border-radius: 100px; }
+.fat-bajo { background: #eaf7ee; color: #2e7d46; }
+.fat-medio { background: #fef8ec; color: #8a5e10; }
+.fat-alto { background: #fdf2f2; color: #8a2020; }
+.loading-box { text-align: center; padding: 30px; color: var(--text2); font-size: 0.95rem; }
+.spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--tiffany); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="greeting" id="greeting">Buenos dias 🌿</div>
+  <div class="header-title">Mi Salud</div>
+  <div class="header-date" id="headerDate"></div>
+  <div class="progress-row">
+    <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-label" id="progLabel">0 de 6 registros</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('hoy')">Hoy</button>
+  <button class="tab" onclick="switchTab('enzimas')">💊 Enzimas</button>
+  <button class="tab" onclick="switchTab('historial')">Historial</button>
+  <button class="tab" onclick="switchTab('exportar')">Exportar</button>
+</div>
+
+<div class="section active" id="tab-hoy">
+  <div class="card" id="glucosaCard">
+    <div class="card-header">
+      <div class="card-icon">🩸</div>
+      <div>
+        <div class="card-title">Glucosa</div>
+        <div class="card-subtitle">Toca cada momento para registrar</div>
+      </div>
+    </div>
+    <div class="moments-grid" id="momentsGrid"></div>
+    <div id="glucosaAvg"></div>
+  </div>
+
+  <div class="card" id="suenoCard">
+    <div class="card-header">
+      <div class="card-icon">😴</div>
+      <div>
+        <div class="card-title">Como dormi</div>
+        <div class="card-subtitle">Horas y calidad del sueno</div>
+      </div>
+    </div>
+    <div class="simple-card-body" onclick="openSuenoModal()">
+      <div class="simple-value-row" id="suenoDisplay">
+        <span class="simple-big-val empty">Tocar para registrar</span>
+        <span class="tap-hint">→</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="animoCard">
+    <div class="card-header">
+      <div class="card-icon">🌅</div>
+      <div>
+        <div class="card-title">Como me siento</div>
+        <div class="card-subtitle">Tu estado de animo esta manana</div>
+      </div>
+    </div>
+    <div class="simple-card-body" onclick="openAnimoModal()">
+      <div class="simple-value-row" id="animoDisplay">
+        <span class="simple-big-val empty">Tocar para registrar</span>
+        <span class="tap-hint">→</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="tab-historial">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;margin-bottom:20px;font-weight:400;">Dias anteriores</div>
+  <div id="historyList"></div>
+</div>
+
+<div class="section" id="tab-exportar">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;margin-bottom:20px;font-weight:400;">Exportar datos</div>
+  <div class="export-card" onclick="exportExcel()">
+    <div class="exp-icon">📊</div>
+    <div><div class="exp-title">Exportar a Excel</div><div class="exp-sub">Archivo .xlsx para Microsoft Excel</div></div>
+    <span style="color:var(--text2);font-size:1.2rem;margin-left:auto;">↓</span>
+  </div>
+  <div class="export-card" onclick="exportCSV()">
+    <div class="exp-icon">📄</div>
+    <div><div class="exp-title">Exportar a CSV</div><div class="exp-sub">Compatible con cualquier aplicacion</div></div>
+    <span style="color:var(--text2);font-size:1.2rem;margin-left:auto;">↓</span>
+  </div>
+  <div style="margin-top:10px;padding:14px 4px;font-size:0.85rem;color:var(--text2);line-height:1.7;">
+    Los datos se guardan en este dispositivo.<br>Exporta cada semana para tener un respaldo en OneDrive.
+  </div>
+</div>
+
+<!-- MODAL GLUCOSA -->
+<div class="overlay" id="glucOverlay" onclick="handleOverlay('glucOverlay',event)">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="handle"></div>
+      <div class="modal-icon-big">🩸</div>
+      <div class="modal-title" id="glucModalTitle">Ayunas</div>
+      <div class="modal-sub" id="glucModalSub">mg/dL</div>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <div class="field-label">Valor de glucosa (mg/dL)</div>
+        <input type="number" class="num-input" id="glucInput" placeholder="000" min="20" max="600" inputmode="numeric">
+      </div>
+      <div class="pills">
+        <div class="pill"><span class="dot" style="background:var(--low)"></span>Bajo &lt;70</div>
+        <div class="pill"><span class="dot" style="background:var(--good)"></span>Normal 70–140</div>
+        <div class="pill"><span class="dot" style="background:var(--warn)"></span>Alto 140–200</div>
+        <div class="pill"><span class="dot" style="background:var(--danger)"></span>Muy alto &gt;200</div>
+      </div>
+      <button class="btn-main" onclick="saveGlucose()">Guardar</button>
+      <button class="btn-del" id="glucDelBtn" onclick="deleteGlucose()" style="display:none">Eliminar registro</button>
+      <button class="btn-cancel" onclick="closeOverlay('glucOverlay')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SUENO -->
+<div class="overlay" id="suenoOverlay" onclick="handleOverlay('suenoOverlay',event)">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="handle"></div>
+      <div class="modal-icon-big">😴</div>
+      <div class="modal-title">Como dormi</div>
+      <div class="modal-sub">Anoche</div>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <div class="field-label">Cuantas horas dormiste</div>
+        <input type="number" class="num-input" id="suenoHoras" placeholder="7" min="0" max="24" step="0.5" inputmode="decimal">
+      </div>
+      <div class="field">
+        <div class="field-label">Como fue el sueno</div>
+        <div class="quality-grid">
+          <button class="q-btn" onclick="selectQ('muy-bien',this)"><span class="q-emoji">😌</span><span class="q-label">Muy bien</span></button>
+          <button class="q-btn" onclick="selectQ('bien',this)"><span class="q-emoji">🙂</span><span class="q-label">Bien</span></button>
+          <button class="q-btn" onclick="selectQ('regular',this)"><span class="q-emoji">😐</span><span class="q-label">Regular</span></button>
+          <button class="q-btn" onclick="selectQ('mal',this)"><span class="q-emoji">😔</span><span class="q-label">Mal</span></button>
+        </div>
+      </div>
+      <button class="btn-main" onclick="saveSueno()">Guardar</button>
+      <button class="btn-del" id="suenoDelBtn" onclick="deleteSueno()" style="display:none">Eliminar registro</button>
+      <button class="btn-cancel" onclick="closeOverlay('suenoOverlay')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ANIMO -->
+<div class="overlay" id="animoOverlay" onclick="handleOverlay('animoOverlay',event)">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="handle"></div>
+      <div class="modal-icon-big">🌅</div>
+      <div class="modal-title">Como me siento</div>
+      <div class="modal-sub">Esta manana</div>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <div class="field-label">Tu estado de animo</div>
+        <div class="mood-grid">
+          <button class="mood-btn" onclick="selectMood('muy-bien',this)"><span class="m-emoji">😄</span><span class="m-lbl">Muy bien</span></button>
+          <button class="mood-btn" onclick="selectMood('bien',this)"><span class="m-emoji">🙂</span><span class="m-lbl">Bien</span></button>
+          <button class="mood-btn" onclick="selectMood('regular',this)"><span class="m-emoji">😐</span><span class="m-lbl">Regular</span></button>
+          <button class="mood-btn" onclick="selectMood('mal',this)"><span class="m-emoji">😔</span><span class="m-lbl">Mal</span></button>
+          <button class="mood-btn" onclick="selectMood('muy-mal',this)"><span class="m-emoji">😢</span><span class="m-lbl">Muy mal</span></button>
+        </div>
+      </div>
+      <button class="btn-main" onclick="saveAnimo()">Guardar</button>
+      <button class="btn-del" id="animoDelBtn" onclick="deleteAnimo()" style="display:none">Eliminar registro</button>
+      <button class="btn-cancel" onclick="closeOverlay('animoOverlay')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="autosave-bar" id="autosaveBar">
+  <div class="autosave-dot" id="autosaveDot"></div>
+  <span id="autosaveMsg">Guardando en 3 minutos...</span>
+  <span class="autosave-countdown" id="autosaveCountdown"></span>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('hoy')"><span class="nav-icon">🏠</span>Hoy</button>
+  <button class="nav-btn" onclick="switchTab('enzimas')"><span class="nav-icon">💊</span>Enzimas</button>
+  <button class="nav-btn" onclick="switchTab('historial')"><span class="nav-icon">📋</span>Historial</button>
+  <button class="nav-btn" onclick="switchTab('exportar')"><span class="nav-icon">📤</span>Exportar</button>
+</div>
+<div class="toast" id="toast">✓ Guardado</div>
+
+<script>
+const MOMENTS = [
+  { id:'ayunas',   name:'Ayunas',            time:'Manana' },
+  { id:'almuerzo', name:'Antes del almuerzo', time:'Mediodia' },
+  { id:'cena',     name:'Antes de cena',      time:'Noche' },
+  { id:'dormir',   name:'Antes de dormir',    time:'Tarde noche' },
+];
+const QUALITY_LABELS = { 'muy-bien':'😌 Muy bien', 'bien':'🙂 Bien', 'regular':'😐 Regular', 'mal':'😔 Mal' };
+const MOOD_LABELS    = { 'muy-bien':'😄 Muy bien', 'bien':'🙂 Bien', 'regular':'😐 Regular', 'mal':'😔 Mal', 'muy-mal':'😢 Muy mal' };
+
+function todayKey() { return new Date().toISOString().split('T')[0]; }
+function load() { try { return JSON.parse(localStorage.getItem('salud2') || '{}'); } catch { return {}; } }
+function save(d) { localStorage.setItem('salud2', JSON.stringify(d)); }
+function todayData() { const d = load(); return d[todayKey()] || {}; }
+function setVal(key, val) {
+  const d = load(); const k = todayKey();
+  if (!d[k]) d[k] = {};
+  if (val === null) delete d[k][key]; else d[k][key] = val;
+  save(d);
+}
+
+(function() {
+  const now = new Date();
+  const days = ['Domingo','Lunes','Martes','Miercoles','Jueves','Viernes','Sabado'];
+  const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  document.getElementById('headerDate').textContent = `${days[now.getDay()]}, ${now.getDate()} de ${months[now.getMonth()]}`;
+  const h = now.getHours();
+  document.getElementById('greeting').textContent = h < 12 ? 'Buenos dias 🌿' : h < 19 ? 'Buenas tardes 🌸' : 'Buenas noches 🌙';
+})();
+
+function updateProgress() {
+  const t = todayData();
+  const g = t.glucosa || {};
+  const filled = Object.keys(g).length + (t.sueno !== undefined ? 1 : 0) + (t.animo !== undefined ? 1 : 0);
+  const pct = Math.round(filled / 6 * 100);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progLabel').textContent = `${filled} de 6 registros`;
+}
+
+function glucStatus(v) { return v < 70 ? 'low' : v <= 140 ? 'normal' : v <= 200 ? 'high' : 'very-high'; }
+const GCOLS = { low:'var(--low)', normal:'var(--good)', high:'var(--warn)', 'very-high':'var(--danger)' };
+
+function renderHoy() {
+  const t = todayData();
+  const g = t.glucosa || {};
+  const gVals = Object.values(g).filter(v => v !== undefined);
+  const avg = gVals.length > 0 ? Math.round(gVals.reduce((a,b)=>a+b,0)/gVals.length) : null;
+
+  document.getElementById('momentsGrid').innerHTML = MOMENTS.map(m => {
+    const val = g[m.id]; const has = val !== undefined;
+    const s = has ? glucStatus(val) : '';
+    return `<div class="moment ${has?'filled':''}" onclick="openGlucModal('${m.id}')">
+      <div class="m-time">${m.time}</div>
+      <div class="m-name">${m.name}</div>
+      <div class="m-val ${has?'':'empty'}" ${has?`style="color:${GCOLS[s]}"`:''}>${has?val:'Tocar'}</div>
+      ${has?`<div class="m-unit">mg/dL <span class="m-dot" style="background:${GCOLS[s]}"></span></div>`:''}
+    </div>`;
+  }).join('');
+
+  document.getElementById('glucosaAvg').innerHTML = avg !== null ?
+    `<div class="glucose-avg"><span class="avg-label">Promedio del dia</span><span class="avg-val">${avg} <span style="font-size:0.8rem;font-weight:400;color:var(--text2)">mg/dL</span></span></div>` : '';
+  document.getElementById('glucosaCard').classList.toggle('filled', gVals.length > 0);
+
+  const sd = document.getElementById('suenoDisplay');
+  if (t.sueno) {
+    const q = QUALITY_LABELS[t.sueno.calidad] || '';
+    sd.innerHTML = `<span class="simple-big-val">${t.sueno.horas}<span style="font-size:1rem;font-weight:400;color:var(--text2);margin-left:4px;">hs</span></span><span style="font-size:1.2rem;margin-left:12px;">${q}</span><span class="tap-hint" style="margin-left:auto;">✏️</span>`;
+    document.getElementById('suenoCard').classList.add('filled');
+  } else {
+    sd.innerHTML = `<span class="simple-big-val empty">Tocar para registrar</span><span class="tap-hint">→</span>`;
+    document.getElementById('suenoCard').classList.remove('filled');
+  }
+
+  const ad = document.getElementById('animoDisplay');
+  if (t.animo) {
+    const parts = (MOOD_LABELS[t.animo]||'').split(' ');
+    ad.innerHTML = `<span style="font-size:2rem;">${parts[0]||''}</span><span style="font-size:1rem;margin-left:10px;color:var(--text2);">${parts.slice(1).join(' ')}</span><span class="tap-hint" style="margin-left:auto;">✏️</span>`;
+    document.getElementById('animoCard').classList.add('filled');
+  } else {
+    ad.innerHTML = `<span class="simple-big-val empty">Tocar para registrar</span><span class="tap-hint">→</span>`;
+    document.getElementById('animoCard').classList.remove('filled');
+  }
+
+  updateProgress();
+}
+
+let curMoment = null;
+function openGlucModal(momentId) {
+  curMoment = momentId;
+  const m = MOMENTS.find(x => x.id === momentId);
+  const cur = (todayData().glucosa || {})[momentId];
+  document.getElementById('glucModalTitle').textContent = m.name;
+  document.getElementById('glucModalSub').textContent = m.time + ' · mg/dL';
+  document.getElementById('glucInput').value = cur !== undefined ? cur : '';
+  document.getElementById('glucDelBtn').style.display = cur !== undefined ? 'block' : 'none';
+  openOverlay('glucOverlay');
+  setTimeout(() => document.getElementById('glucInput').focus(), 300);
+}
+function saveGlucose() {
+  const val = parseInt(document.getElementById('glucInput').value);
+  if (isNaN(val) || val < 20 || val > 600) {
+    document.getElementById('glucInput').style.borderColor = 'var(--danger)';
+    setTimeout(() => document.getElementById('glucInput').style.borderColor = '', 900);
+    return;
+  }
+  const g = (todayData().glucosa || {}); g[curMoment] = val;
+  setVal('glucosa', g);
+  closeOverlay('glucOverlay'); 
+// ── AUTO EXPORT ───────────────────────────────────────────────────
+let autoExportTimer = null;
+let countdownInterval = null;
+let secondsLeft = 0;
+
+function scheduleAutoExport() {
+  // Cancel any existing timer
+  if (autoExportTimer) { clearTimeout(autoExportTimer); autoExportTimer = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+  secondsLeft = 180; // 3 minutes
+  const bar = document.getElementById('autosaveBar');
+  const dot = document.getElementById('autosaveDot');
+  const msg = document.getElementById('autosaveMsg');
+  const countdown = document.getElementById('autosaveCountdown');
+
+  bar.className = 'autosave-bar show';
+  dot.className = 'autosave-dot pulse';
+  msg.textContent = 'Se guardara el Excel en...';
+  countdown.textContent = '3:00';
+
+  countdownInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    countdown.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 1000);
+
+  autoExportTimer = setTimeout(() => {
+    // Show saving state
+    bar.className = 'autosave-bar show saving';
+    dot.className = 'autosave-dot';
+    msg.textContent = 'Guardando Excel...';
+    countdown.textContent = '';
+
+    // Do the export
+    try {
+      exportExcelSilent();
+      // Show saved state
+      setTimeout(() => {
+        bar.className = 'autosave-bar show saved';
+        dot.className = 'autosave-dot';
+        msg.textContent = '✓ Excel guardado automaticamente';
+        countdown.textContent = '';
+        // Hide after 4 seconds
+        setTimeout(() => {
+          bar.className = 'autosave-bar';
+        }, 4000);
+      }, 800);
+    } catch(e) {
+      bar.className = 'autosave-bar';
+    }
+    autoExportTimer = null;
+  }, 180000); // 3 minutes
+}
+
+function exportExcelSilent() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  // Always same filename so OneDrive replaces it
+  XLSX.writeFile(wb, 'mi-salud.xlsx');
+}
+
+renderHoy(); renderHistorial(); showToast('✓ Glucosa guardada');
+}
+function deleteGlucose() {
+  const g = (todayData().glucosa || {}); delete g[curMoment];
+  setVal('glucosa', Object.keys(g).length > 0 ? g : null);
+  closeOverlay('glucOverlay'); 
+// ── AUTO EXPORT ───────────────────────────────────────────────────
+let autoExportTimer = null;
+let countdownInterval = null;
+let secondsLeft = 0;
+
+function scheduleAutoExport() {
+  // Cancel any existing timer
+  if (autoExportTimer) { clearTimeout(autoExportTimer); autoExportTimer = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+  secondsLeft = 180; // 3 minutes
+  const bar = document.getElementById('autosaveBar');
+  const dot = document.getElementById('autosaveDot');
+  const msg = document.getElementById('autosaveMsg');
+  const countdown = document.getElementById('autosaveCountdown');
+
+  bar.className = 'autosave-bar show';
+  dot.className = 'autosave-dot pulse';
+  msg.textContent = 'Se guardara el Excel en...';
+  countdown.textContent = '3:00';
+
+  countdownInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    countdown.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 1000);
+
+  autoExportTimer = setTimeout(() => {
+    // Show saving state
+    bar.className = 'autosave-bar show saving';
+    dot.className = 'autosave-dot';
+    msg.textContent = 'Guardando Excel...';
+    countdown.textContent = '';
+
+    // Do the export
+    try {
+      exportExcelSilent();
+      // Show saved state
+      setTimeout(() => {
+        bar.className = 'autosave-bar show saved';
+        dot.className = 'autosave-dot';
+        msg.textContent = '✓ Excel guardado automaticamente';
+        countdown.textContent = '';
+        // Hide after 4 seconds
+        setTimeout(() => {
+          bar.className = 'autosave-bar';
+        }, 4000);
+      }, 800);
+    } catch(e) {
+      bar.className = 'autosave-bar';
+    }
+    autoExportTimer = null;
+  }, 180000); // 3 minutes
+}
+
+function exportExcelSilent() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  // Always same filename so OneDrive replaces it
+  XLSX.writeFile(wb, 'mi-salud.xlsx');
+}
+
+renderHoy(); renderHistorial(); showToast('Registro eliminado');
+}
+
+let selQ = null;
+function openSuenoModal() {
+  const cur = todayData().sueno;
+  document.getElementById('suenoHoras').value = cur ? cur.horas : '';
+  selQ = cur ? cur.calidad : null;
+  document.querySelectorAll('.q-btn').forEach((b,i) => {
+    b.classList.toggle('sel', selQ === ['muy-bien','bien','regular','mal'][i]);
+  });
+  document.getElementById('suenoDelBtn').style.display = cur ? 'block' : 'none';
+  openOverlay('suenoOverlay');
+  setTimeout(() => document.getElementById('suenoHoras').focus(), 300);
+}
+function selectQ(val, btn) { selQ = val; document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('sel')); btn.classList.add('sel'); }
+function saveSueno() {
+  const horas = parseFloat(document.getElementById('suenoHoras').value);
+  if (isNaN(horas) || horas < 0 || horas > 24) {
+    document.getElementById('suenoHoras').style.borderColor = 'var(--danger)';
+    setTimeout(() => document.getElementById('suenoHoras').style.borderColor = '', 900);
+    return;
+  }
+  setVal('sueno', { horas, calidad: selQ });
+  closeOverlay('suenoOverlay'); 
+// ── AUTO EXPORT ───────────────────────────────────────────────────
+let autoExportTimer = null;
+let countdownInterval = null;
+let secondsLeft = 0;
+
+function scheduleAutoExport() {
+  // Cancel any existing timer
+  if (autoExportTimer) { clearTimeout(autoExportTimer); autoExportTimer = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+  secondsLeft = 180; // 3 minutes
+  const bar = document.getElementById('autosaveBar');
+  const dot = document.getElementById('autosaveDot');
+  const msg = document.getElementById('autosaveMsg');
+  const countdown = document.getElementById('autosaveCountdown');
+
+  bar.className = 'autosave-bar show';
+  dot.className = 'autosave-dot pulse';
+  msg.textContent = 'Se guardara el Excel en...';
+  countdown.textContent = '3:00';
+
+  countdownInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    countdown.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 1000);
+
+  autoExportTimer = setTimeout(() => {
+    // Show saving state
+    bar.className = 'autosave-bar show saving';
+    dot.className = 'autosave-dot';
+    msg.textContent = 'Guardando Excel...';
+    countdown.textContent = '';
+
+    // Do the export
+    try {
+      exportExcelSilent();
+      // Show saved state
+      setTimeout(() => {
+        bar.className = 'autosave-bar show saved';
+        dot.className = 'autosave-dot';
+        msg.textContent = '✓ Excel guardado automaticamente';
+        countdown.textContent = '';
+        // Hide after 4 seconds
+        setTimeout(() => {
+          bar.className = 'autosave-bar';
+        }, 4000);
+      }, 800);
+    } catch(e) {
+      bar.className = 'autosave-bar';
+    }
+    autoExportTimer = null;
+  }, 180000); // 3 minutes
+}
+
+function exportExcelSilent() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  // Always same filename so OneDrive replaces it
+  XLSX.writeFile(wb, 'mi-salud.xlsx');
+}
+
+renderHoy(); renderHistorial(); showToast('✓ Sueno registrado');
+}
+function deleteSueno() {
+  setVal('sueno', null);
+  closeOverlay('suenoOverlay'); 
+// ── AUTO EXPORT ───────────────────────────────────────────────────
+let autoExportTimer = null;
+let countdownInterval = null;
+let secondsLeft = 0;
+
+function scheduleAutoExport() {
+  // Cancel any existing timer
+  if (autoExportTimer) { clearTimeout(autoExportTimer); autoExportTimer = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+  secondsLeft = 180; // 3 minutes
+  const bar = document.getElementById('autosaveBar');
+  const dot = document.getElementById('autosaveDot');
+  const msg = document.getElementById('autosaveMsg');
+  const countdown = document.getElementById('autosaveCountdown');
+
+  bar.className = 'autosave-bar show';
+  dot.className = 'autosave-dot pulse';
+  msg.textContent = 'Se guardara el Excel en...';
+  countdown.textContent = '3:00';
+
+  countdownInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    countdown.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 1000);
+
+  autoExportTimer = setTimeout(() => {
+    // Show saving state
+    bar.className = 'autosave-bar show saving';
+    dot.className = 'autosave-dot';
+    msg.textContent = 'Guardando Excel...';
+    countdown.textContent = '';
+
+    // Do the export
+    try {
+      exportExcelSilent();
+      // Show saved state
+      setTimeout(() => {
+        bar.className = 'autosave-bar show saved';
+        dot.className = 'autosave-dot';
+        msg.textContent = '✓ Excel guardado automaticamente';
+        countdown.textContent = '';
+        // Hide after 4 seconds
+        setTimeout(() => {
+          bar.className = 'autosave-bar';
+        }, 4000);
+      }, 800);
+    } catch(e) {
+      bar.className = 'autosave-bar';
+    }
+    autoExportTimer = null;
+  }, 180000); // 3 minutes
+}
+
+function exportExcelSilent() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  // Always same filename so OneDrive replaces it
+  XLSX.writeFile(wb, 'mi-salud.xlsx');
+}
+
+renderHoy(); renderHistorial(); showToast('Registro eliminado');
+}
+
+let selMood = null;
+function openAnimoModal() {
+  const cur = todayData().animo;
+  selMood = cur || null;
+  document.querySelectorAll('.mood-btn').forEach((b,i) => {
+    b.classList.toggle('sel', selMood === ['muy-bien','bien','regular','mal','muy-mal'][i]);
+  });
+  document.getElementById('animoDelBtn').style.display = cur ? 'block' : 'none';
+  openOverlay('animoOverlay');
+}
+function selectMood(val, btn) { selMood = val; document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel')); btn.classList.add('sel'); }
+function saveAnimo() {
+  if (!selMood) return;
+  setVal('animo', selMood);
+  closeOverlay('animoOverlay'); 
+// ── AUTO EXPORT ───────────────────────────────────────────────────
+let autoExportTimer = null;
+let countdownInterval = null;
+let secondsLeft = 0;
+
+function scheduleAutoExport() {
+  // Cancel any existing timer
+  if (autoExportTimer) { clearTimeout(autoExportTimer); autoExportTimer = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+  secondsLeft = 180; // 3 minutes
+  const bar = document.getElementById('autosaveBar');
+  const dot = document.getElementById('autosaveDot');
+  const msg = document.getElementById('autosaveMsg');
+  const countdown = document.getElementById('autosaveCountdown');
+
+  bar.className = 'autosave-bar show';
+  dot.className = 'autosave-dot pulse';
+  msg.textContent = 'Se guardara el Excel en...';
+  countdown.textContent = '3:00';
+
+  countdownInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    countdown.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 1000);
+
+  autoExportTimer = setTimeout(() => {
+    // Show saving state
+    bar.className = 'autosave-bar show saving';
+    dot.className = 'autosave-dot';
+    msg.textContent = 'Guardando Excel...';
+    countdown.textContent = '';
+
+    // Do the export
+    try {
+      exportExcelSilent();
+      // Show saved state
+      setTimeout(() => {
+        bar.className = 'autosave-bar show saved';
+        dot.className = 'autosave-dot';
+        msg.textContent = '✓ Excel guardado automaticamente';
+        countdown.textContent = '';
+        // Hide after 4 seconds
+        setTimeout(() => {
+          bar.className = 'autosave-bar';
+        }, 4000);
+      }, 800);
+    } catch(e) {
+      bar.className = 'autosave-bar';
+    }
+    autoExportTimer = null;
+  }, 180000); // 3 minutes
+}
+
+function exportExcelSilent() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  // Always same filename so OneDrive replaces it
+  XLSX.writeFile(wb, 'mi-salud.xlsx');
+}
+
+renderHoy(); renderHistorial(); showToast('✓ Estado guardado');
+}
+function deleteAnimo() {
+  setVal('animo', null);
+  closeOverlay('animoOverlay'); 
+// ── AUTO EXPORT ───────────────────────────────────────────────────
+let autoExportTimer = null;
+let countdownInterval = null;
+let secondsLeft = 0;
+
+function scheduleAutoExport() {
+  // Cancel any existing timer
+  if (autoExportTimer) { clearTimeout(autoExportTimer); autoExportTimer = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+  secondsLeft = 180; // 3 minutes
+  const bar = document.getElementById('autosaveBar');
+  const dot = document.getElementById('autosaveDot');
+  const msg = document.getElementById('autosaveMsg');
+  const countdown = document.getElementById('autosaveCountdown');
+
+  bar.className = 'autosave-bar show';
+  dot.className = 'autosave-dot pulse';
+  msg.textContent = 'Se guardara el Excel en...';
+  countdown.textContent = '3:00';
+
+  countdownInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    countdown.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 1000);
+
+  autoExportTimer = setTimeout(() => {
+    // Show saving state
+    bar.className = 'autosave-bar show saving';
+    dot.className = 'autosave-dot';
+    msg.textContent = 'Guardando Excel...';
+    countdown.textContent = '';
+
+    // Do the export
+    try {
+      exportExcelSilent();
+      // Show saved state
+      setTimeout(() => {
+        bar.className = 'autosave-bar show saved';
+        dot.className = 'autosave-dot';
+        msg.textContent = '✓ Excel guardado automaticamente';
+        countdown.textContent = '';
+        // Hide after 4 seconds
+        setTimeout(() => {
+          bar.className = 'autosave-bar';
+        }, 4000);
+      }, 800);
+    } catch(e) {
+      bar.className = 'autosave-bar';
+    }
+    autoExportTimer = null;
+  }, 180000); // 3 minutes
+}
+
+function exportExcelSilent() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  // Always same filename so OneDrive replaces it
+  XLSX.writeFile(wb, 'mi-salud.xlsx');
+}
+
+renderHoy(); renderHistorial(); showToast('Registro eliminado');
+}
+
+function openOverlay(id) { document.getElementById(id).classList.add('open'); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+function handleOverlay(id, e) { if (e.target === document.getElementById(id)) closeOverlay(id); }
+
+function renderHistorial() {
+  const data = load(); const tk = todayKey();
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  const days = Object.keys(data).filter(k => k !== tk).sort().reverse();
+  if (!days.length) { list.innerHTML = '<div class="h-empty">Todavia no hay dias anteriores.</div>'; return; }
+  const dn = ['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
+  const mn = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  days.forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const dd = data[dk]; const g = dd.glucosa || {};
+    let count = Object.keys(g).length + (dd.sueno ? 1 : 0) + (dd.animo ? 1 : 0);
+    let rows = '';
+    MOMENTS.forEach(m => {
+      if (g[m.id] !== undefined) {
+        const s = glucStatus(g[m.id]);
+        rows += `<div class="h-row"><span class="h-row-name">🩸 ${m.name}</span><span class="h-row-val" style="color:${GCOLS[s]}">${g[m.id]} mg/dL</span></div>`;
+      }
+    });
+    if (dd.sueno) rows += `<div class="h-row"><span class="h-row-name">😴 Como dormi</span><span class="h-row-val">${dd.sueno.horas} hs · ${QUALITY_LABELS[dd.sueno.calidad]||''}</span></div>`;
+    if (dd.animo) rows += `<div class="h-row"><span class="h-row-name">🌅 Como me senti</span><span class="h-row-val">${MOOD_LABELS[dd.animo]||dd.animo}</span></div>`;
+    const div = document.createElement('div');
+    div.className = 'h-card';
+    div.innerHTML = `
+      <div class="h-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <span class="h-date">${dn[d.getDay()]} ${d.getDate()} ${mn[d.getMonth()]}</span>
+        <span class="h-badge">${count} registros</span>
+      </div>
+      <div class="h-body">${rows||'<div style="padding:10px 0;color:var(--text2);font-size:0.85rem;">Sin datos</div>'}</div>`;
+    list.appendChild(div);
+  });
+}
+
+function exportExcel() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  XLSX.writeFile(wb, `mi-salud-${todayKey()}.xlsx`);
+  showToast('✓ Excel descargado');
+}
+function exportCSV() {
+  const data = load();
+  let csv = 'Fecha,Momento,Glucosa (mg/dL),Horas sueno,Calidad sueno,Estado animo\n';
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      csv += `${ds},"${m.name}",${g[m.id]||''},${i===0&&dd.sueno?dd.sueno.horas:''},${i===0&&dd.sueno?dd.sueno.calidad:''},${i===0&&dd.animo?dd.animo:''}\n`;
+    });
+  });
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = `mi-salud-${todayKey()}.csv`; a.click(); URL.revokeObjectURL(url);
+  showToast('✓ CSV descargado');
+}
+
+
+// ── ENZIMAS IA ────────────────────────────────────────────────────
+let currentPhotoBase64 = null;
+
+function setMethod(method) {
+  document.getElementById('photoSection').style.display = method === 'photo' ? 'block' : 'none';
+  document.getElementById('textSection').style.display = method === 'text' ? 'block' : 'none';
+  document.getElementById('methodPhoto').classList.toggle('active', method === 'photo');
+  document.getElementById('methodText').classList.toggle('active', method === 'text');
+  document.getElementById('resultBox').innerHTML = '';
+  currentPhotoBase64 = null;
+}
+
+function onPhotoSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const base64Full = e.target.result;
+    currentPhotoBase64 = base64Full.split(',')[1];
+    const preview = document.getElementById('photoPreview');
+    preview.innerHTML = `<img src="${base64Full}" alt="Foto del plato">`;
+    document.getElementById('photoUploadArea').style.padding = '8px';
+    document.getElementById('analyzeBtnPhoto').style.display = 'flex';
+    document.getElementById('resultBox').innerHTML = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analizarFoto() {
+  if (!currentPhotoBase64) return;
+  const btn = document.getElementById('analyzeBtnPhoto');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:20px;height:20px;border-width:2px;display:inline-block;margin:0;vertical-align:middle;margin-right:8px;"></span> Analizando foto...';
+  document.getElementById('resultBox').innerHTML = '<div class="result-box"><div class="loading-box"><div class="spinner"></div>La IA esta viendo tu plato...</div></div>';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Eres un asistente medico especializado en terapia de reemplazo enzimatico pancreatico (PERT) para pacientes con pancreatectomia total.
+El paciente no tiene pancreas y toma Creon 36000. Dosis base: 1 capsula por comida.
+Regla de ajuste segun grasa:
+- Muy liviana (fruta, te, caldo, yogur descremado): 0 capsulas
+- Liviana (verduras, ensalada sin aceite): 1 capsula  
+- Normal (pollo, pescado, arroz, pasta simple): 1 capsula
+- Grasa moderada (huevo frito, queso, carne magra, pasta con salsa): 2 capsulas
+- Mucha grasa (asado, fritura, pizza, crema, cerdo, manteca): 3 capsulas
+- Tomar AL EMPEZAR a comer. Si la comida es larga: mitad al inicio, mitad a mitad.
+Responde SOLO JSON valido sin markdown:
+{"nivel_grasa":"bajo|medio|alto","capsulas":0,"cuando":"cuando tomarlas","semaforo":"verde|amarillo|rojo","titulo":"titulo corto","descripcion":"explicacion simple para persona mayor","alimentos":[{"nombre":"alimento","grasa":"bajo|medio|alto"}],"consejo":"consejo practico corto"}`,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: currentPhotoBase64 } },
+            { type: 'text', text: 'Analiza los alimentos que ves en este plato y dame la recomendacion de enzimas Creon para esta comida.' }
+          ]
+        }]
+      })
+    });
+    const data = await response.json();
+    const text = data.content[0].text;
+    const clean = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+    mostrarResultado(result);
+  } catch(err) {
+    document.getElementById('resultBox').innerHTML = `<div class="result-box"><div style="text-align:center;padding:20px;color:var(--danger);"><div style="font-size:2rem;margin-bottom:8px;">⚠️</div><div style="font-weight:600;margin-bottom:6px;">No se pudo analizar</div><div style="font-size:0.85rem;color:var(--text2);">Necesitas internet para usar esta funcion.</div></div></div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>🔍</span> Analizar foto y calcular enzimas';
+  }
+}
+
+async function analizarComida() {
+  const food = document.getElementById('foodInput').value.trim();
+  if (!food) {
+    document.getElementById('foodInput').style.borderColor = 'var(--danger)';
+    setTimeout(() => document.getElementById('foodInput').style.borderColor = '', 900);
+    return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:20px;height:20px;border-width:2px;display:inline-block;margin:0;vertical-align:middle;margin-right:8px;"></span> Analizando...';
+
+  document.getElementById('resultBox').innerHTML = '<div class="result-box"><div class="loading-box"><div class="spinner"></div>Analizando tu comida con IA...</div></div>';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Eres un asistente medico especializado en terapia de reemplazo enzimatico pancreatico (PERT) para pacientes con pancreatectomia total. 
+El paciente tiene el pancreas extirpado completamente y toma Creon 36000 como terapia enzimatica.
+La dosis base recetada es: 1 capsula con cada comida principal.
+La regla de ajuste segun contenido graso es:
+- Comida muy liviana (fruta sola, te, caldo, yogur descremado): 0 capsulas o puede saltear
+- Comida liviana-normal (verduras, ensalada sin aceite, caldo con algo): 1 capsula
+- Comida normal (pollo, pescado, arroz, pasta simple, verduras con poco aceite): 1 capsula
+- Comida con grasa moderada (huevo frito, queso, carne magra, pasta con salsa): 2 capsulas
+- Comida con mucha grasa (asado, fritura, pizza, crema, manteca, cerdo): 3 capsulas
+- Las capsulas se toman AL EMPEZAR a comer, no antes ni despues
+- Si la comida es muy larga o abundante, dividir: mitad al inicio, mitad a la mitad de la comida
+
+Responde SOLO en formato JSON valido, sin texto adicional ni markdown:
+{
+  "nivel_grasa": "bajo|medio|alto",
+  "capsulas": 0|1|2|3,
+  "cuando": "descripcion de cuando tomarlas",
+  "semaforo": "verde|amarillo|rojo",
+  "titulo": "titulo corto del semaforo",
+  "descripcion": "explicacion breve en espanol simple para una persona mayor",
+  "alimentos": [{"nombre": "alimento", "grasa": "bajo|medio|alto"}],
+  "consejo": "un consejo corto y practico"
+}`,
+        messages: [{ role: 'user', content: `Analiza esta comida y dame la recomendacion de enzimas Creon: "${food}"` }]
+      })
+    });
+
+    const data = await response.json();
+    const text = data.content[0].text;
+    const clean = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+    mostrarResultado(result, food);
+
+  } catch (err) {
+    document.getElementById('resultBox').innerHTML = `
+      <div class="result-box">
+        <div style="text-align:center;padding:20px;color:var(--danger);">
+          <div style="font-size:2rem;margin-bottom:8px;">⚠️</div>
+          <div style="font-weight:600;margin-bottom:6px;">No se pudo conectar</div>
+          <div style="font-size:0.85rem;color:var(--text2);">Necesitas internet para usar esta funcion.</div>
+        </div>
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>🔍</span> Analizar y calcular enzimas';
+  }
+}
+
+function mostrarResultado(r, food) {
+  const semColors = { verde: 'sem-verde', amarillo: 'sem-amarillo', rojo: 'sem-rojo' };
+  const semEmojis = { verde: '🟢', amarillo: '🟡', rojo: '🔴' };
+  const fatLabels = { bajo: 'Poca grasa', medio: 'Grasa media', alto: 'Mucha grasa' };
+  const fatClasses = { bajo: 'fat-bajo', medio: 'fat-medio', alto: 'fat-alto' };
+
+  const doseTxt = r.capsulas === 0
+    ? 'Puede saltear esta dosis'
+    : r.capsulas === 1
+    ? '1 capsula de Creon 36000'
+    : `${r.capsulas} capsulas de Creon 36000`;
+
+  const alimentos = (r.alimentos || []).map(a =>
+    `<div class="food-item">
+      <span class="food-fat ${fatClasses[a.grasa]}">${fatLabels[a.grasa]}</span>
+      <span>${a.nombre}</span>
+    </div>`
+  ).join('');
+
+  document.getElementById('resultBox').innerHTML = `
+    <div class="result-box">
+      <div class="semaforo ${semColors[r.semaforo]}">
+        <span class="sem-icon">${semEmojis[r.semaforo]}</span>
+        <div>
+          <div class="sem-title">${r.titulo}</div>
+          <div class="sem-sub">${r.descripcion}</div>
+        </div>
+      </div>
+
+      <div class="dose-box">
+        <div class="dose-num">${r.capsulas}</div>
+        <div class="dose-info">
+          <div class="dose-label">${doseTxt}</div>
+          <div class="dose-sub">Dosis sugerida segun contenido graso</div>
+        </div>
+      </div>
+
+      <div class="timing-box">
+        <span style="font-size:1.3rem;">⏰</span>
+        <span>${r.cuando}</span>
+      </div>
+
+      ${alimentos ? `
+      <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text2);font-weight:500;margin-bottom:8px;">Detalle por alimento</div>
+      <div class="foods-list">${alimentos}</div>` : ''}
+
+      ${r.consejo ? `
+      <div style="margin-top:16px;padding:14px 16px;background:var(--tiffany-pale);border-radius:14px;font-size:0.88rem;color:var(--text2);line-height:1.6;">
+        💡 ${r.consejo}
+      </div>` : ''}
+
+      <div style="margin-top:14px;font-size:0.75rem;color:var(--text3);text-align:center;line-height:1.5;">
+        Sugerencia orientativa. Tu dosis base es 1 capsula segun indicacion medica.
+      </div>
+    </div>`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab, .nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(b => { if (b.textContent.toLowerCase().startsWith(name.substring(0,3))) b.classList.add('active'); });
+  document.querySelectorAll('.nav-btn').forEach(b => { if (b.textContent.toLowerCase().includes(name.substring(0,3))) b.classList.add('active'); });
+  if (name === 'historial') renderHistorial();
+  if (name === 'enzimas') { document.getElementById('foodInput').value = ''; setMethod('photo'); document.getElementById('resultBox').innerHTML = ''; currentPhotoBase64 = null; }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+
+// ── AUTO EXPORT ───────────────────────────────────────────────────
+let autoExportTimer = null;
+let countdownInterval = null;
+let secondsLeft = 0;
+
+function scheduleAutoExport() {
+  // Cancel any existing timer
+  if (autoExportTimer) { clearTimeout(autoExportTimer); autoExportTimer = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+  secondsLeft = 180; // 3 minutes
+  const bar = document.getElementById('autosaveBar');
+  const dot = document.getElementById('autosaveDot');
+  const msg = document.getElementById('autosaveMsg');
+  const countdown = document.getElementById('autosaveCountdown');
+
+  bar.className = 'autosave-bar show';
+  dot.className = 'autosave-dot pulse';
+  msg.textContent = 'Se guardara el Excel en...';
+  countdown.textContent = '3:00';
+
+  countdownInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    countdown.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 1000);
+
+  autoExportTimer = setTimeout(() => {
+    // Show saving state
+    bar.className = 'autosave-bar show saving';
+    dot.className = 'autosave-dot';
+    msg.textContent = 'Guardando Excel...';
+    countdown.textContent = '';
+
+    // Do the export
+    try {
+      exportExcelSilent();
+      // Show saved state
+      setTimeout(() => {
+        bar.className = 'autosave-bar show saved';
+        dot.className = 'autosave-dot';
+        msg.textContent = '✓ Excel guardado automaticamente';
+        countdown.textContent = '';
+        // Hide after 4 seconds
+        setTimeout(() => {
+          bar.className = 'autosave-bar';
+        }, 4000);
+      }, 800);
+    } catch(e) {
+      bar.className = 'autosave-bar';
+    }
+    autoExportTimer = null;
+  }, 180000); // 3 minutes
+}
+
+function exportExcelSilent() {
+  const data = load();
+  const rows = [['Fecha','Momento','Glucosa (mg/dL)','Horas de sueno','Calidad de sueno','Estado de animo']];
+  Object.keys(data).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    const dd = data[dk]; const g = dd.glucosa || {};
+    MOMENTS.forEach((m, i) => {
+      rows.push([ds, m.name, g[m.id]||'',
+        i===0 && dd.sueno ? dd.sueno.horas : '',
+        i===0 && dd.sueno ? (QUALITY_LABELS[dd.sueno.calidad]||'') : '',
+        i===0 && dd.animo ? (MOOD_LABELS[dd.animo]||'') : ''
+      ]);
+    });
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:22},{wch:14},{wch:16},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mi Salud');
+  // Always same filename so OneDrive replaces it
+  XLSX.writeFile(wb, 'mi-salud.xlsx');
+}
+
+renderHoy(); renderHistorial();
+</script>
+</body>
+</html>
